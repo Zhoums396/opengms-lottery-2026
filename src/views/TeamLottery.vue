@@ -19,7 +19,10 @@
         <div class="teams-config">
           <div class="teams-header">
             <h4>团队列表</h4>
-            <button class="btn btn-secondary btn-sm" @click="store.addTeam()">+ 添加团队</button>
+            <div class="teams-header-actions">
+              <button class="btn btn-secondary btn-sm" @click="store.resetTeamWeights()" title="重置所有团队占比为均等">🔄 重置占比</button>
+              <button class="btn btn-secondary btn-sm" @click="store.addTeam()">+ 添加团队</button>
+            </div>
           </div>
           
           <div class="team-list">
@@ -296,9 +299,21 @@ const spinWheel = () => {
   const targetAngle = segment.startAngle + (segment.endAngle - segment.startAngle) / 2
   
   // 转盘需要转多圈后停在目标位置
-  // 指针在顶部（0度位置），所以需要让目标区间对准顶部
+  // 指针在顶部（12点钟位置），转盘是顺时针旋转的
+  // SVG绘制时起始角度是从12点钟位置开始（因为用了 startAngle - 90）
+  // 要让目标区间对准顶部指针，需要将转盘旋转使得 targetAngle 位置对准顶部
+  // 转盘顺时针旋转后，原来在角度 A 的位置会移动到 A + rotation 的位置
+  // 我们要让 targetAngle 移到 360 度的位置（顶部），所以需要旋转 360 - targetAngle
   const spins = 5 + Math.floor(Math.random() * 3) // 5-7圈
-  const finalRotation = spins * 360 + (360 - targetAngle)
+  
+  // 计算当前转盘角度（归一化到 0-360）
+  const currentAngle = rotation.value % 360
+  // 计算目标停止角度（让 targetAngle 对准顶部）
+  const targetStopAngle = 360 - targetAngle
+  // 计算需要旋转的增量
+  let delta = targetStopAngle - currentAngle
+  if (delta < 0) delta += 360
+  const finalRotation = spins * 360 + delta
   
   // 从当前角度开始
   const startRotation = rotation.value
@@ -413,6 +428,11 @@ const formatTime = (timestamp) => {
       
       h4 {
         color: var(--text-light);
+      }
+      
+      .teams-header-actions {
+        display: flex;
+        gap: 8px;
       }
     }
     

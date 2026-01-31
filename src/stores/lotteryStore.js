@@ -239,6 +239,13 @@ export const lotteryStore = reactive({
       t.weight = Math.max(0.1, t.weight - decreasePerTeam)
     })
   },
+
+  // 团队方法：重置所有团队权重为均等
+  resetTeamWeights() {
+    this.teams.forEach(team => {
+      team.weight = 1
+    })
+  },
   
   // 团队方法：记录团队抽奖结果
   recordTeamDraw(teamId) {
