@@ -33,16 +33,26 @@
                 v-model="team.name"
                 placeholder="团队名称"
               />
-              <div class="team-weight">
-                <span>占比: {{ getTeamPercentage(team) }}%</span>
+              <div class="team-percentage">
+                <span>当前占比: {{ getTeamPercentage(team) }}%</span>
               </div>
-              <button 
-                class="btn btn-gold btn-sm boost-btn"
-                @click="store.boostTeamWeight(team.id)"
-                title="增加5%占比"
-              >
-                +5%
-              </button>
+              <div class="team-boost-input">
+                <input 
+                  type="number" 
+                  class="input boost-input"
+                  v-model.number="boostAmounts[team.id]"
+                  placeholder="5"
+                  step="0.1"
+                />
+                <span class="boost-unit">%</span>
+                <button 
+                  class="btn btn-gold btn-sm boost-btn"
+                  @click="boostTeam(team.id)"
+                  title="增加指定百分比"
+                >
+                  +增加
+                </button>
+              </div>
               <button 
                 v-if="store.teams.length > 2"
                 class="btn-delete"
@@ -188,6 +198,7 @@ const rotation = ref(0)
 const winner = ref(null)
 const showResultModal = ref(false)
 const winnerColor = ref('#ffd700')
+const boostAmounts = ref({}) // 存储每个团队要增加的百分比
 
 // 颜色列表
 const colors = [
@@ -259,6 +270,28 @@ const goBack = () => {
 const getTeamPercentage = (team) => {
   const totalWeight = store.teams.reduce((sum, t) => sum + t.weight, 0)
   return ((team.weight / totalWeight) * 100).toFixed(1)
+}
+
+// 增加指定百分比的概率
+const boostTeam = (teamId) => {
+  const amount = boostAmounts.value[teamId] || 5 // 默认5%
+  if (amount <= 0) return
+  
+  const team = store.teams.find(t => t.id === teamId)
+  if (!team) return
+  
+  const totalWeight = store.teams.reduce((sum, t) => sum + t.weight, 0)
+  const boostWeight = totalWeight * (amount / 100)
+  
+  // 增加目标团队权重
+  team.weight += boostWeight
+  
+  // 其他团队平均减少
+  const otherTeams = store.teams.filter(t => t.id !== teamId)
+  const decreasePerTeam = boostWeight / otherTeams.length
+  otherTeams.forEach(t => {
+    t.weight = Math.max(0.1, t.weight - decreasePerTeam)
+  })
 }
 
 // 密码学安全的随机数生成器
@@ -438,7 +471,7 @@ const formatTime = (timestamp) => {
     
     .team-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
       gap: 12px;
     }
     
@@ -455,15 +488,38 @@ const formatTime = (timestamp) => {
         min-width: 100px;
       }
       
-      .team-weight {
+      .team-percentage {
         color: var(--text-light);
         font-size: 14px;
-        min-width: 80px;
+        min-width: 120px;
+        
+        span {
+          color: var(--gold);
+          font-weight: bold;
+        }
       }
       
-      .boost-btn {
-        padding: 6px 12px;
-        font-size: 12px;
+      .team-boost-input {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        
+        .boost-input {
+          width: 60px;
+          padding: 6px 8px;
+          text-align: center;
+        }
+        
+        .boost-unit {
+          color: var(--text-light);
+          font-size: 14px;
+        }
+        
+        .boost-btn {
+          padding: 6px 10px;
+          font-size: 12px;
+          white-space: nowrap;
+        }
       }
       
       .btn-delete {
